@@ -259,7 +259,7 @@ async function scan() {
           const html = document.documentElement.innerHTML;
           const ids = [...html.matchAll(/"post_id":"(\\d+)"/g)].map(m => m[1]).filter((v, i, a) => a.indexOf(v) === i).slice(0, 5);
           const lines = (document.body.innerText || '').split('\\n').map(s => s.trim()).filter(s => s.length > 80 && /[\\u0600-\\u06FF]/.test(s));
-          return { live: /"is_live_streaming":true/.test(html), ids, text: lines[0] || '' };
+          return { live: [ /"is_live_streaming":true/, /"broadcast_status":"LIVE"/, /"is_live":true/, /"is_live_streaming":\s*true/ ].some((re) => re.test(html)), ids, text: lines[0] || '' };
         })()`);
         result.live = !!profile.live;
         if (profile.ids && profile.ids.length) {
@@ -478,6 +478,7 @@ server.listen(PORT, "0.0.0.0", () => {
 
 setTimeout(() => scan().catch((e) => console.error("scan failed", e.message)), 8000);
 setInterval(() => scan().catch((e) => console.error("scan failed", e.message)), SCAN_MIN * 60000);
+
 
 
 
