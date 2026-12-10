@@ -297,6 +297,44 @@ async function scan() {
         errors.push("videos: " + e.message);
       }
 
+      /* text posts (public page shows the latest one without login) */
+      try {
+        await open(BASE);
+        const rawPosts = await evaluate(`(() => {
+          const out = []; const seen = new Set();
+          const skip = /comment_id|\/photos\/|\/videos\/|\/reel\/|reply/i;
+          document.querySelectorAll('a[href]').forEach((a) => {
+            const h = a.getAttribute('href') || '';
+            if (skip.test(h)) return;
+            let id = '', url = '';
+            let m = h.match(/\\/posts\\/(pfbid[\\w]+)/); if (m) { id = m[1]; url = h.split('?')[0]; }
+            if (!id) { m = h.match(/\\/posts\\/(\\d+)/); if (m) { id = 'p' + m[1]; url = h.split('?')[0]; } }
+            if (!id) { m = h.match(/story_fbid=(\\d+)/); if (m) { id = 's' + m[1]; url = 'https://www.facebook.com/story.php?story_fbid=' + m[1]; } }
+            if (!id || seen.has(id)) return;
+            seen.add(id);
+            const art = a.closest('[role="article"]');
+            let text = '';
+            let image = '';
+            if (art) {
+              const lines = (art.innerText || '').split('\\n').map((s) => s.trim()).filter((s) => s.length > 3 && !/^(أعجبني|تعليق|مشاركة|Like|Comment|Share|عرض المزيد|See more|كل التفاعلات|All reactions)$/i.test(s));
+              text = lines.slice(0, 12).join('\\n');
+              let best = 0;
+              art.querySelectorAll('img').forEach((img) => {
+                const src = img.src || '';
+                if (!src || src.startsWith('data:') || /profile|emoji|icon|logo|\\.svg/i.test(src)) return;
+                const w = img.naturalWidth || 0; const hh = img.naturalHeight || 0;
+                if (w > 200 && hh > 200 && w * hh > best) { best = w * hh; image = src; }
+              });
+            }
+            out.push({ id, url: url.startsWith('http') ? url : location.origin + url, text, image });
+          });
+          return out.slice(0, 3);
+        })()`);
+        result.posts = (rawPosts || []).filter((p) => p.text && p.text.length > 30);
+      } catch (e) {
+        errors.push('posts: ' + e.message);
+      }
+
       const wanted = [
         ...reelIds.slice(0, 5).map((id) => ({ id, type: "reel" })),
         ...videoIds.slice(0, 5).map((id) => ({ id, type: "video" })),
@@ -440,6 +478,8 @@ server.listen(PORT, "0.0.0.0", () => {
 
 setTimeout(() => scan().catch((e) => console.error("scan failed", e.message)), 8000);
 setInterval(() => scan().catch((e) => console.error("scan failed", e.message)), SCAN_MIN * 60000);
+
+
 
 
 
