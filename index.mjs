@@ -273,6 +273,18 @@ async function scan() {
         errors.push("profile: " + e.message);
       }
 
+      /* live tab: public even when the profile is gated */
+      try {
+        await open(BASE + "/live/", 7000);
+        const liveFlag = await evaluate(`(() => {
+          const html = document.documentElement.innerHTML;
+          return [ /"is_live_streaming":true/, /"broadcast_status":"LIVE"/, /"is_live":true/ ].some((re) => re.test(html));
+        })()`);
+        if (liveFlag) result.live = true;
+      } catch (e) {
+        errors.push('live: ' + e.message);
+      }
+
       /* reels */
       let reelIds = [];
       try {
@@ -478,6 +490,7 @@ server.listen(PORT, "0.0.0.0", () => {
 
 setTimeout(() => scan().catch((e) => console.error("scan failed", e.message)), 8000);
 setInterval(() => scan().catch((e) => console.error("scan failed", e.message)), SCAN_MIN * 60000);
+
 
 
 
