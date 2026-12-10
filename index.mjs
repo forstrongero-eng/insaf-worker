@@ -29,6 +29,9 @@ const state = {
 const DEEPL = DEEPL_KEY.includes(":fx") ? "https://api-free.deepl.com" : "https://api.deepl.com";
 let glossaryId = "";
 let glossaryHash = "";
+const GID_FILE = path.join(DATA, "glossary-id.json");
+const savedGid = readJson(GID_FILE, {});
+if (savedGid.id) { glossaryId = savedGid.id; glossaryHash = savedGid.hash || ""; }
 
 function readJson(file, fallback) {
   try {
@@ -103,6 +106,7 @@ async function ensureGlossary() {
 
   glossaryId = created.glossary_id || "";
   glossaryHash = hash;
+  writeJson(GID_FILE, { id: glossaryId, hash: glossaryHash });
   writeJson(path.join(DATA, "glossary-created.json"), { id: glossaryId, at: Date.now(), entries: entries.length });
 
   return glossaryId;
@@ -436,5 +440,6 @@ server.listen(PORT, "0.0.0.0", () => {
 
 setTimeout(() => scan().catch((e) => console.error("scan failed", e.message)), 8000);
 setInterval(() => scan().catch((e) => console.error("scan failed", e.message)), SCAN_MIN * 60000);
+
 
 
