@@ -371,7 +371,7 @@ function auth(req) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://worker");
 
-  if (url.pathname === "/health") {
+  if (url.pathname === "/" || url.pathname === "/health") {
     return send(res, 200, { ok: true, page: PAGE, scanned: state.scanned, live: state.live, items: state.items.length });
   }
 
@@ -432,3 +432,4 @@ server.listen(PORT, "0.0.0.0", () => {
 
 setTimeout(() => scan().catch((e) => console.error("scan failed", e.message)), 8000);
 setInterval(() => scan().catch((e) => console.error("scan failed", e.message)), SCAN_MIN * 60000);
+
