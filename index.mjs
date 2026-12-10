@@ -48,6 +48,10 @@ function writeJson(file, value) {
 
 const GLOSSARY_FILE = path.join(DATA, "glossary.json");
 let glossary = readJson(GLOSSARY_FILE, {});
+if (!Object.keys(glossary).length) {
+  glossary = readJson("/app/glossary.json", {});
+  if (Object.keys(glossary).length) writeJson(GLOSSARY_FILE, glossary);
+}
 
 async function api(pathname, method = "GET", body = null) {
   const res = await fetch(DEEPL + pathname, {
@@ -432,4 +436,5 @@ server.listen(PORT, "0.0.0.0", () => {
 
 setTimeout(() => scan().catch((e) => console.error("scan failed", e.message)), 8000);
 setInterval(() => scan().catch((e) => console.error("scan failed", e.message)), SCAN_MIN * 60000);
+
 
