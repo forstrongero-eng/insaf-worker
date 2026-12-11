@@ -292,7 +292,18 @@ async function scan() {
           const html = document.documentElement.innerHTML;
           return [ /"is_live_streaming":true/, /"broadcast_status":"LIVE"/, /"is_live":true/ ].some((re) => re.test(html));
         })()`);
-        if (liveFlag) result.live = true;
+        /* A flag alone is not enough: only a real live video counts. */
+        if (liveFlag) {
+          const video = await evaluate(`(() => {
+            const html = document.documentElement.innerHTML;
+            const m = html.match(/\/videos\/(\d+)/) || html.match(/\/reel\/(\d+)/);
+            return m ? m[1] : "";
+          })()`);
+          if (video) {
+            result.live = true;
+            result.live_url = "https://www.facebook.com/videos/" + video + "/";
+          }
+        }
       } catch (e) {
         errors.push('live: ' + e.message);
       }
@@ -502,6 +513,7 @@ server.listen(PORT, "0.0.0.0", () => {
 
 setTimeout(() => scan().catch((e) => console.error("scan failed", e.message)), 8000);
 setInterval(() => scan().catch((e) => console.error("scan failed", e.message)), SCAN_MIN * 60000);
+
 
 
 
