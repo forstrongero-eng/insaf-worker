@@ -112,7 +112,7 @@ async function ensureGlossary() {
   return glossaryId;
 }
 
-async function translate(texts) {
+async function translate(texts, context) {
   if (!DEEPL_KEY) throw new Error("DeepL key missing");
   const list = (Array.isArray(texts) ? texts : []).map((t) => String(t || ""));
   if (!list.length) return [];
@@ -133,6 +133,7 @@ async function translate(texts) {
     split_sentences: "nonewlines",
   };
   if (gid) payload.glossary_id = gid;
+  if (context) payload.context = String(context).slice(0, 4000);
 
   const data = await api("/v2/translate", "POST", payload);
   return (data.translations || []).map((t) => t.text);
@@ -456,7 +457,7 @@ const server = http.createServer(async (req, res) => {
     for await (const chunk of req) raw += chunk;
     try {
       const body = JSON.parse(raw || "{}");
-      const translations = await translate(body.texts || []);
+      const translations = await translate(body.texts || [], body.context || '');
       return send(res, 200, { translations });
     } catch (e) {
       return send(res, 502, { error: e.message });
@@ -490,6 +491,7 @@ server.listen(PORT, "0.0.0.0", () => {
 
 setTimeout(() => scan().catch((e) => console.error("scan failed", e.message)), 8000);
 setInterval(() => scan().catch((e) => console.error("scan failed", e.message)), SCAN_MIN * 60000);
+
 
 
 
