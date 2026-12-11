@@ -124,8 +124,19 @@ async function translate(texts, context) {
     console.error("glossary:", e.message);
   }
 
+  /* Fallback when the DeepL glossary quota is exhausted: pin the terms first. */
+  let prepared = list;
+  if (!gid) {
+    const entries = Object.entries(glossary).sort((a, b) => b[0].length - a[0].length);
+    prepared = list.map((t) => {
+      let out = String(t);
+      for (const [ar, fr] of entries) { if (ar && out.includes(ar)) out = out.split(ar).join(' ' + fr + ' '); }
+      return out;
+    });
+  }
+
   const payload = {
-    text: list,
+    text: prepared,
     source_lang: "AR",
     target_lang: "FR",
     tag_handling: "html",
@@ -491,6 +502,7 @@ server.listen(PORT, "0.0.0.0", () => {
 
 setTimeout(() => scan().catch((e) => console.error("scan failed", e.message)), 8000);
 setInterval(() => scan().catch((e) => console.error("scan failed", e.message)), SCAN_MIN * 60000);
+
 
 
 
